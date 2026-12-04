@@ -16,6 +16,7 @@
 #include "core/file_sys/layered_fs.h"
 #include "core/file_sys/ncch_container.h"
 #include "core/file_sys/patch.h"
+#include "decode/decode_layer.h"
 #include "core/file_sys/seed_db.h"
 #include "core/hw/aes/key.h"
 #include "core/hw/unique_data.h"
@@ -531,6 +532,24 @@ Loader::ResultStatus NCCHContainer::LoadSectionExeFS(const char* name, std::vect
 }
 
 Loader::ResultStatus NCCHContainer::ApplyCodePatch(std::vector<u8>& code) const {
+    // Built-in DekodeUI layer (drc-Azarhar). Applied before any user mod, and only to the
+    // English-patched Decode build it was made for.
+    bool decode_layer_applied = false;
+    if (ncch_header.program_id == Decode::ProgramId) {
+        if (Decode::CodeMatches(code)) {
+            const std::vector<u8> layer(Decode::LayerV06.begin(), Decode::LayerV06.end());
+            if (Patch::ApplyIpsPatch(layer, code) == Loader::ResultStatus::Success) {
+                decode_layer_applied = true;
+                LOG_INFO(Service_FS, "DekodeUI: built-in single-screen layer v0.6 applied");
+            } else {
+                LOG_ERROR(Service_FS, "DekodeUI: built-in layer failed to apply");
+            }
+        } else {
+            LOG_WARNING(Service_FS,
+                        "DekodeUI: code.bin is not the English-patched build; layer not applied");
+        }
+    }
+
     struct PatchLocation {
         std::string path;
         Loader::ResultStatus (*patch_fn)(const std::vector<u8>& patch, std::vector<u8>& code);
@@ -579,7 +598,8 @@ Loader::ResultStatus NCCHContainer::ApplyCodePatch(std::vector<u8>& code) const 
 
         return Loader::ResultStatus::Success;
     }
-    return Loader::ResultStatus::ErrorNotUsed;
+    return decode_layer_applied ? Loader::ResultStatus::Success
+                                : Loader::ResultStatus::ErrorNotUsed;
 }
 
 Loader::ResultStatus NCCHContainer::LoadOverrideExeFSSection(const char* name,

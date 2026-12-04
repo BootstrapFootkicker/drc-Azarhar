@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   source:
-    if: ${{ !github.head_ref }}
+    if: false  # drc-Azarhar: not needed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ["appimage", "gcc-nopch"]
+        target: ["appimage"]  # drc-Azarhar: Steam Deck / Linux build only
     container:
       image: opensauce04/azahar-build-environment:latest
       options: -u 1001
@@ -101,6 +101,7 @@ jobs:
           sbom-path: artifacts/linux-x86_64-${{ matrix.target }}.spdx.json
 
   linux-arm64:
+    if: false  # drc-Azarhar: only Windows and Steam Deck builds
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
@@ -132,6 +133,7 @@ jobs:
         run: ./.ci/linux.sh
 
   macos:
+    if: false  # drc-Azarhar: only Windows and Steam Deck builds
     runs-on: 'macos-26'
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -210,11 +212,7 @@ jobs:
         include:
         - target: msvc
           os: windows-latest
-        - target: mxe
-          os: ubuntu-latest
-          container:
-            image: opensauce04/azahar-build-environment:latest
-            options: -u 1001
+        # drc-Azarhar: MXE cross-build removed, MSVC is the Windows build
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     defaults:
@@ -324,6 +322,7 @@ jobs:
           sbom-path: artifacts/windows-${{ matrix.target }}.spdx.json
 
   android:
+    if: false  # drc-Azarhar: only Windows and Steam Deck builds
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -406,6 +405,7 @@ jobs:
           sbom-path: src/android/app/artifacts/android-${{ matrix.target }}.spdx.json
 
   docker:
+    if: false  # drc-Azarhar: only Windows and Steam Deck builds
     strategy:
       fail-fast: false
       matrix:
