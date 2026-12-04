@@ -142,4 +142,15 @@ inline bool CodeMatches(const std::vector<std::uint8_t>& code) {
     return true;
 }
 
+// Restore the original first instruction of the game-flow switch (0x27b0a0), so the layer
+// never learns that the title sequence is running and leaves the title screen alone.
+inline void DisableTitleHook(std::vector<std::uint8_t>& code) {
+    constexpr std::uint32_t at = 0x27b0a0 - CodeBase;
+    constexpr std::uint32_t original = 0xe92d4070; // push {r4, r5, r6, lr}
+    code[at] = original & 0xff;
+    code[at + 1] = (original >> 8) & 0xff;
+    code[at + 2] = (original >> 16) & 0xff;
+    code[at + 3] = original >> 24;
+}
+
 } // namespace Decode
