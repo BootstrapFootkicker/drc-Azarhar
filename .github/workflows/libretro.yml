@@ -1,11 +1,7 @@
 name: citra-libretro
 
 on:
-  push:
-    branches: [ "*" ]
-    tags: [ "*" ]
-  pull_request:
-    branches: [ master ]
+  # drc-Azarhar: manual only, the libretro core isn't needed
   workflow_dispatch:
 
 env:
