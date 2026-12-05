@@ -548,7 +548,11 @@ Loader::ResultStatus NCCHContainer::ApplyCodePatch(std::vector<u8>& code) const 
             const std::vector<u8> layer(Decode::LayerV05.begin(), Decode::LayerV05.end());
             if (Patch::ApplyIpsPatch(layer, code) == Loader::ResultStatus::Success) {
                 decode_layer_applied = true;
-                LOG_WARNING(Service_FS, "DekodeUI: built-in single-screen layer v0.5 applied");
+                const int boxes = Decode::ApplyLayoutEdits(code);
+                LOG_WARNING(Service_FS,
+                            "DekodeUI: built-in single-screen layer v0.5 applied, {} of {} "
+                            "layout changes",
+                            boxes, Decode::LayoutEdits.size());
             } else {
                 LOG_ERROR(Service_FS, "DekodeUI: built-in layer failed to apply");
             }

@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <utility>
 #include <vector>
 
@@ -134,6 +135,62 @@ inline bool CodeMatches(const std::vector<std::uint8_t>& code) {
             return false;
     }
     return true;
+}
+
+// A layout box in the layer's table (v0.5, in the padding at 0x4a0b44). Screen coordinates are
+// top-screen pixels (400x240). The GPU viewport is stored flipped on both axes:
+//   viewport_x = 400 - left - width, viewport_y = 240 - top - height.
+// Scissor rects map as x' = (x + pre_x) * scale + offset_x, y' = y * scale + offset_y.
+struct Box {
+    std::uint32_t viewport[4]; // x, y, w, h (flipped, see above)
+    std::uint32_t scale;       // 16.16 fixed point
+    std::int32_t offset_x, offset_y, pre_x;
+    float depth;           // added to the pass's depth offset
+    std::uint32_t clip[4]; // x, y, w, h on the top screen
+};
+static_assert(sizeof(Box) == 52);
+
+struct BoxEdit {
+    std::uint32_t address;
+    Box original; // must match before the edit is made
+    Box layout;
+};
+
+// Layout changes on top of v0.5.
+constexpr std::array<BoxEdit, 4> LayoutEdits{{
+    // Digivice and menus, top-screen half: same height as the menu half, left edge.
+    {0x4a0f5c,
+     {{200, 60, 200, 120}, 0x8000, 0, 60, 0, 0.0f, {0, 60, 200, 120}},
+     {{178, 53, 222, 133}, 36408, 0, 54, 0, 0.0f, {0, 54, 222, 133}}},
+    // Digivice and menus, menu half: 178x133 on the right, level with the left half.
+    {0x4a0f90,
+     {{0, 45, 250, 150}, 0xa000, 150, 45, 80, -40.0f, {200, 45, 200, 150}},
+     {{0, 53, 222, 133}, 36408, 178, 54, 80, -40.0f, {222, 54, 178, 133}}},
+    // Field: only the map (bottom-screen 48..304 x 62..230) at half size, top-right corner.
+    {0x4a0ef4,
+     {{0, 132, 180, 108}, 0x7333, 220, 0, 80, -40.0f, {256, 0, 144, 108}},
+     {{0, 120, 200, 120}, 0x8000, 200, 0, 80, -40.0f, {264, 31, 128, 84}}},
+    // Full-size view (L+R in field and battle): use the same depth offset as the corner boxes;
+    // with 0 only the bottom screen's background showed.
+    {0x4a0fc4,
+     {{0, 0, 400, 240}, 0x10000, 0, 0, 40, 0.0f, {40, 0, 320, 240}},
+     {{0, 0, 400, 240}, 0x10000, 0, 0, 40, -40.0f, {40, 0, 320, 240}}},
+}};
+
+// Applies LayoutEdits to code that already has LayerV05. Returns how many boxes were changed;
+// a box whose bytes don't match its original is left alone.
+inline int ApplyLayoutEdits(std::vector<std::uint8_t>& code) {
+    int changed = 0;
+    for (const auto& edit : LayoutEdits) {
+        const std::size_t at = edit.address - CodeBase;
+        if (code.size() < at + sizeof(Box))
+            continue;
+        if (std::memcmp(code.data() + at, &edit.original, sizeof(Box)) != 0)
+            continue;
+        std::memcpy(code.data() + at, &edit.layout, sizeof(Box));
+        ++changed;
+    }
+    return changed;
 }
 
 } // namespace Decode
