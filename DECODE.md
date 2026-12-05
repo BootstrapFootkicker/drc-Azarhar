@@ -5,7 +5,7 @@ layout (DekodeUI) for **Digimon World Re:Digitize Decode**, English fan-translat
 
 ## Status
 
-- **Milestone 1:** the DekodeUI v0.6 layout is built in. No `code.ips` mod is needed.
+- **Milestone 1:** the DekodeUI v0.5 layout is built in (v0.6 went black after the notice screen; see `src/decode/decode_layer.h`). No `code.ips` mod is needed.
   - It turns on only for Decode (title ID `00040000000AFC00`), and only when the game code
     matches the English-patched build (code.bin md5 `55832ef7c8a3baa31c7924913851e62a`).
   - Any other build of the game runs unchanged, and the log says why.

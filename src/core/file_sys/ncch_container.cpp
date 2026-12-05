@@ -533,9 +533,8 @@ Loader::ResultStatus NCCHContainer::LoadSectionExeFS(const char* name, std::vect
 
 Loader::ResultStatus NCCHContainer::ApplyCodePatch(std::vector<u8>& code) const {
     // Built-in DekodeUI layer (drc-Azarhar). Applied before any user mod, and only to the
-    // English-patched Decode build it was made for. Test switches (empty files in the game's
-    // mods folder): "dekodeui.off" skips the layer, "dekodeui-notitle.txt" keeps it but leaves
-    // the title screen untouched.
+    // English-patched Decode build it was made for. Test switch: an empty "dekodeui.off" (or
+    // "dekodeui.off.txt") file in the game's mods folder skips the layer.
     bool decode_layer_applied = false;
     if (ncch_header.program_id == Decode::ProgramId) {
         const auto switch_dir =
@@ -543,18 +542,13 @@ Loader::ResultStatus NCCHContainer::ApplyCodePatch(std::vector<u8>& code) const 
                         GetModId(ncch_header.program_id));
         const bool layer_off = FileUtil::Exists(switch_dir + "dekodeui.off") ||
                                FileUtil::Exists(switch_dir + "dekodeui.off.txt");
-        const bool no_title = FileUtil::Exists(switch_dir + "dekodeui-notitle") ||
-                              FileUtil::Exists(switch_dir + "dekodeui-notitle.txt");
         if (layer_off) {
             LOG_WARNING(Service_FS, "DekodeUI: layer switched off by {}dekodeui.off", switch_dir);
         } else if (Decode::CodeMatches(code)) {
-            const std::vector<u8> layer(Decode::LayerV06.begin(), Decode::LayerV06.end());
+            const std::vector<u8> layer(Decode::LayerV05.begin(), Decode::LayerV05.end());
             if (Patch::ApplyIpsPatch(layer, code) == Loader::ResultStatus::Success) {
                 decode_layer_applied = true;
-                if (no_title)
-                    Decode::DisableTitleHook(code);
-                LOG_WARNING(Service_FS, "DekodeUI: built-in single-screen layer v0.6 applied{}",
-                            no_title ? " (title screen untouched)" : "");
+                LOG_WARNING(Service_FS, "DekodeUI: built-in single-screen layer v0.5 applied");
             } else {
                 LOG_ERROR(Service_FS, "DekodeUI: built-in layer failed to apply");
             }
